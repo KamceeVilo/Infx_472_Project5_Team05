@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please enter both your username and password.';
     } else {
         $stmt = $pdo->prepare('
-            SELECT id, name, username, email, password_hash
+            SELECT id, name, username, email, password_hash, profile_pic
             FROM users
             WHERE username = :login_user OR email = :login_email
             LIMIT 1
@@ -32,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['name'] = $user['name'];
+            $_SESSION['profile_pic'] = $user['profile_pic'] ?? 'assets/avatars/avatar1.svg';
 
             header('Location: index.php');
             exit;
@@ -47,8 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Social Media</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Login - BIT_NET</title>
+    <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 </head>
 <body>
     <div class="scanlines"></div>
@@ -56,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="container auth-container">
         <header class="terminal-nav">
             <div class="nav-brand">
-                <h2>&gt; SYSTEM_LOGIN</h2>
+                <h2>&gt; BIT_NET::LOGIN</h2>
             </div>
             <nav class="nav-links">
                 <a href="register.php" class="nav-link">[ Register ]</a>

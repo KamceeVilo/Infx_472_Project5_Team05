@@ -10,7 +10,7 @@ requireLogin();
 $userId = (int) $_SESSION['user_id'];
 
 // Fetch the authenticated user's profile details.
-$userStmt = $pdo->prepare('SELECT id, name, username, email, created_at FROM users WHERE id = :id LIMIT 1');
+$userStmt = $pdo->prepare('SELECT id, name, username, email, profile_pic, created_at FROM users WHERE id = :id LIMIT 1');
 $userStmt->execute([':id' => $userId]);
 $currentUser = $userStmt->fetch();
 
@@ -53,7 +53,7 @@ if (isset($_GET['posted']) && $_GET['posted'] === '1') {
 
 // Fetch all posts for this user's account (authored by them or on their page).
 $postsStmt = $pdo->prepare('
-    SELECT p.id, p.content, p.created_at, u.name, u.username
+    SELECT p.id, p.user_id, p.content, p.created_at, u.name, u.username, u.profile_pic
     FROM posts p
     JOIN users u ON p.user_id = u.id
     WHERE p.page_id = :page_uid OR p.user_id = :author_uid
@@ -65,6 +65,21 @@ $postsStmt->execute([
 ]);
 $userPosts = $postsStmt->fetchAll();
 
+// Count total posts written by the user
+$postCountStmt = $pdo->prepare('SELECT COUNT(*) FROM posts WHERE user_id = :id');
+$postCountStmt->execute([':id' => $userId]);
+$totalUserPosts = (int) $postCountStmt->fetchColumn();
+
+// Count total likes received across all posts written by this user
+$likesStmt = $pdo->prepare('
+    SELECT COUNT(*)
+    FROM likes l
+    JOIN posts p ON l.post_id = p.id
+    WHERE p.user_id = :id
+');
+$likesStmt->execute([':id' => $userId]);
+$totalUserLikes = (int) $likesStmt->fetchColumn();
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -72,99 +87,114 @@ $userPosts = $postsStmt->fetchAll();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($currentUser['name']) ?> - Feed</title>
-    <link rel="stylesheet" href="style.css">
+    <title><?= e($currentUser['name']) ?> - BIT_NET Feed</title>
+    <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 </head>
 
 <body>
     <div class="scanlines"></div>
 
     <div class="container">
-        <!-- Navigation Header -->
-        <header class="terminal-nav">
-            <div class="nav-brand">
-                <h2>&gt; SOCIAL_NET::FEED</h2>
-            </div>
-            <nav class="nav-links">
-                <span class="user-badge">User: <strong>@<?= e($currentUser['username']) ?></strong></span>
-                <a href="index.php" class="nav-link">[ Feed ]</a>
-                <a href="profile.php" class="nav-link">
-                    [ Profile ]
-                </a>
-                <a href="people.php" class="nav-link">
-                    [ Find People ]
-                </a>
+        <!-- Shared Header -->
+        <?php require_once 'header.php'; ?>
 
-                <a href="requests.php" class="nav-link">
-                    [ Friend Requests ]
-                </a>
-                <a href="logout.php" class="nav-link">[ Logout ]</a>
-            </nav>
-        </header>
-
-        <main>
-            <!-- User Profile Summary Card -->
-            <section class="card profile-card">
-                <h3>[ Account Information ]</h3>
-                <p><strong>Name:</strong> <?= e($currentUser['name']) ?></p>
-                <p><strong>Username:</strong> @<?= e($currentUser['username']) ?></p>
-                <p><strong>Email:</strong> <?= e($currentUser['email']) ?></p>
-                <p><strong>Total Posts:</strong> <?= count($userPosts) ?></p>
-                <p><strong>Member Since:</strong> <?= e(date('F j, Y', strtotime($currentUser['created_at']))) ?></p>
-            </section>
-
-            <!-- Create Post Form -->
-            <section class="card create-post-card">
-                <h3>[ Create a New Post ]</h3>
-
-                <?php if ($errorMessage !== ''): ?>
-                    <div class="alert alert-error">
-                        <p>&gt; Error: <?= e($errorMessage) ?></p>
+        <main class="layout-2col">
+            <!-- Left Column: User Profile Card -->
+            <aside class="sidebar-col">
+                <section class="card profile-card">
+                    <!-- Avatar / Picture Box -->
+                    <div class="profile-avatar-frame">
+                        <img src="<?= e($currentUser['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>" alt="Profile Picture" class="profile-avatar-img">
                     </div>
-                <?php endif; ?>
 
-                <?php if ($successMessage !== ''): ?>
-                    <div class="alert alert-success">
-                        <p>&gt; Success: <?= e($successMessage) ?></p>
+                    <div class="profile-header-info">
+                        <h2 class="profile-name">
+                            <a href="profile.php" class="profile-name-link" title="View Profile">
+                                <?= e($currentUser['name']) ?>
+                            </a>
+                        </h2>
+                        <p class="profile-username">@<?= e($currentUser['username']) ?></p>
                     </div>
-                <?php endif; ?>
 
-                <form method="POST" action="index.php">
-                    <input type="hidden" name="action" value="create_post">
-                    <div class="form-group">
-                        <label for="content">What would you like to share?</label>
-                        <textarea id="content" name="content" rows="4" placeholder="Type your post here..."
-                            required></textarea>
+                    <div class="profile-stats">
+                        <div class="stat-box">
+                            <span class="stat-label">Posts</span>
+                            <span class="stat-value"><?= $totalUserPosts ?></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Likes</span>
+                            <span class="stat-value"><?= $totalUserLikes ?></span>
+                        </div>
                     </div>
-                    <button type="submit" class="btn">[ Publish Post ]</button>
-                </form>
-            </section>
 
-            <!-- User's Posts Feed -->
-            <section class="card posts-feed-card">
-                <h3>[ Your Posts Feed ]</h3>
+                    <div class="profile-details">
+                        <p><strong>Email:</strong> <?= e($currentUser['email']) ?></p>
+                        <p><strong>Member Since:</strong> <?= e(date('M j, Y', strtotime($currentUser['created_at']))) ?></p>
+                    </div>
 
-                <?php if (empty($userPosts)): ?>
-                    <div class="no-posts">
-                        <p>&gt; No posts found for your account yet.</p>
-                        <p>Write something above to create your first post!</p>
+                    <div class="profile-actions">
+                        <a href="profile.php" class="btn btn-block">[ My Profile ]</a>
                     </div>
-                <?php else: ?>
-                    <div class="posts-list">
-                        <?php foreach ($userPosts as $post): ?>
-                            <article class="post-item">
-                                <div class="post-header">
-                                    <span class="post-author"><?= e($post['name']) ?> (@<?= e($post['username']) ?>)</span>
-                                    <time
-                                        class="post-date"><?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?></time>
-                                </div>
-                                <div class="post-content">
-                                    <?= nl2br(e($post['content'])) ?>
-                                </div>
-                            </article>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
+                </section>
+            </aside>
+
+            <!-- Right Column: Create Post & Feed -->
+            <section class="feed-col">
+                <!-- Create Post Form -->
+                <section class="card create-post-card">
+                    <h3>[ Create a New Post ]</h3>
+
+                    <?php if ($errorMessage !== ''): ?>
+                        <div class="alert alert-error">
+                            <p>&gt; Error: <?= e($errorMessage) ?></p>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($successMessage !== ''): ?>
+                        <div class="alert alert-success">
+                            <p>&gt; Success: <?= e($successMessage) ?></p>
+                        </div>
+                    <?php endif; ?>
+
+                    <form method="POST" action="index.php">
+                        <input type="hidden" name="action" value="create_post">
+                        <div class="form-group">
+                            <label for="content">What would you like to share?</label>
+                            <textarea id="content" name="content" rows="4" placeholder="Type your post here..."
+                                required></textarea>
+                        </div>
+                        <button type="submit" class="btn">[ Publish Post ]</button>
+                    </form>
+                </section>
+
+                <!-- User's Posts Feed -->
+                <section class="card posts-feed-card">
+                    <h3>[ Your Posts Feed ]</h3>
+
+                    <?php if (empty($userPosts)): ?>
+                        <div class="no-posts">
+                            <p>&gt; No posts found for your account yet.</p>
+                            <p>Write something above to create your first post!</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="posts-list">
+                            <?php foreach ($userPosts as $post): ?>
+                                <article class="post-item">
+                                    <div class="post-header">
+                                        <div class="post-author-box">
+                                            <img src="<?= e($post['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>" alt="" class="post-avatar-img">
+                                            <span class="post-author"><a href="profile.php?id=<?= (int) $post['user_id'] ?>" class="post-author-link"><?= e($post['name']) ?></a> (@<?= e($post['username']) ?>)</span>
+                                        </div>
+                                        <time class="post-date"><?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?></time>
+                                    </div>
+                                    <div class="post-content">
+                                        <?= nl2br(e($post['content'])) ?>
+                                    </div>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
             </section>
         </main>
     </div>
