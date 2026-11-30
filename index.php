@@ -25,24 +25,33 @@ if (!$currentUser) {
 $errorMessage = '';
 $successMessage = '';
 
-// Handle creating a new post on the user's account.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'create_post') {
-    $content = trim($_POST['content'] ?? '');
-
-    if ($content === '') {
-        $errorMessage = 'Post content cannot be empty.';
-    } else {
-        $insertStmt = $pdo->prepare('
-            INSERT INTO posts (user_id, page_id, content)
-            VALUES (:user_id, :page_id, :content)
-        ');
-        $insertStmt->execute([
-            ':user_id' => $userId,
-            ':page_id' => $userId,
-            ':content' => $content,
-        ]);
-
-        header('Location: index.php?posted=1');
+// Handle POST actions: create post, like, unlike.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    if ($_POST['action'] === 'create_post') {
+        $content = trim($_POST['content'] ?? '');
+        if ($content === '') {
+            $errorMessage = 'Post content cannot be empty.';
+        } else {
+            $insertStmt = $pdo->prepare('INSERT INTO posts (user_id, page_id, content) VALUES (:user_id, :page_id, :content)');
+            $insertStmt->execute([':user_id' => $userId, ':page_id' => $userId, ':content' => $content]);
+            header('Location: index.php?posted=1');
+            exit;
+        }
+    } elseif ($_POST['action'] === 'like_post') {
+        $postId = (int) ($_POST['post_id'] ?? 0);
+        if ($postId > 0) {
+            $likeStmt = $pdo->prepare('INSERT IGNORE INTO likes (user_id, post_id) VALUES (:user_id, :post_id)');
+            $likeStmt->execute([':user_id' => $userId, ':post_id' => $postId]);
+        }
+        header('Location: index.php');
+        exit;
+    } elseif ($_POST['action'] === 'unlike_post') {
+        $postId = (int) ($_POST['post_id'] ?? 0);
+        if ($postId > 0) {
+            $unlikeStmt = $pdo->prepare('DELETE FROM likes WHERE user_id = :user_id AND post_id = :post_id');
+            $unlikeStmt->execute([':user_id' => $userId, ':post_id' => $postId]);
+        }
+        header('Location: index.php');
         exit;
     }
 }
@@ -51,17 +60,28 @@ if (isset($_GET['posted']) && $_GET['posted'] === '1') {
     $successMessage = 'Post published successfully!';
 }
 
-// Fetch all posts for this user's account (authored by them or on their page).
+// Fetch all posts with like count and whether the current user liked each post.
 $postsStmt = $pdo->prepare('
-    SELECT p.id, p.user_id, p.content, p.created_at, u.name, u.username, u.profile_pic
+    SELECT p.id,
+           p.user_id,
+           p.content,
+           p.created_at,
+           u.name,
+           u.username,
+           u.profile_pic,
+           COUNT(l.post_id) AS like_count,
+           MAX(CASE WHEN l.user_id = :current_user THEN 1 ELSE 0 END) AS user_liked
     FROM posts p
     JOIN users u ON p.user_id = u.id
+    LEFT JOIN likes l ON p.id = l.post_id
     WHERE p.page_id = :page_uid OR p.user_id = :author_uid
+    GROUP BY p.id, p.user_id, p.content, p.created_at, u.name, u.username, u.profile_pic
     ORDER BY p.created_at DESC
 ');
 $postsStmt->execute([
     ':page_uid' => $userId,
     ':author_uid' => $userId,
+    ':current_user' => $userId,
 ]);
 $userPosts = $postsStmt->fetchAll();
 
@@ -104,7 +124,8 @@ $totalUserLikes = (int) $likesStmt->fetchColumn();
                 <section class="card profile-card">
                     <!-- Avatar / Picture Box -->
                     <div class="profile-avatar-frame">
-                        <img src="<?= e($currentUser['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>" alt="Profile Picture" class="profile-avatar-img">
+                        <img src="<?= e($currentUser['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>"
+                            alt="Profile Picture" class="profile-avatar-img">
                     </div>
 
                     <div class="profile-header-info">
@@ -182,13 +203,31 @@ $totalUserLikes = (int) $likesStmt->fetchColumn();
                                 <article class="post-item">
                                     <div class="post-header">
                                         <div class="post-author-box">
-                                            <img src="<?= e($post['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>" alt="" class="post-avatar-img">
-                                            <span class="post-author"><a href="profile.php?id=<?= (int) $post['user_id'] ?>" class="post-author-link"><?= e($post['name']) ?></a> (@<?= e($post['username']) ?>)</span>
+                                            <img src="<?= e($post['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>" alt=""
+                                                class="post-avatar-img">
+                                            <span class="post-author"><a href="profile.php?id=<?= (int) $post['user_id'] ?>"
+                                                    class="post-author-link"><?= e($post['name']) ?></a>
+                                                (@<?= e($post['username']) ?>)</span>
                                         </div>
-                                        <time class="post-date"><?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?></time>
+                                        <time class="post-date">
+                                            <?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?>
+                                        </time>
                                     </div>
                                     <div class="post-content">
                                         <?= nl2br(e($post['content'])) ?>
+                                    </div>
+                                    <!-- Like Button -->
+                                    <div class="post-actions">
+                                        <form method="POST" action="index.php" class="like-form">
+                                            <input type="hidden" name="action"
+                                                value="<?= $post['user_liked'] ? 'unlike_post' : 'like_post' ?>">
+                                            <input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
+                                            <button type="submit"
+                                                class="btn-like <?= $post['user_liked'] ? 'liked' : '' ?>">
+                                                <?= $post['user_liked'] ? '♥' : '♡' ?>
+                                                <span class="like-count"><?= (int) $post['like_count'] ?></span>
+                                            </button>
+                                        </form>
                                     </div>
                                 </article>
                             <?php endforeach; ?>

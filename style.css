@@ -464,3 +464,47 @@ textarea {
     background: var(--text-color);
     color: #000;
 }
+
+
+/* Like Button */
+.post-actions {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(0, 255, 0, 0.2);
+}
+
+.like-form {
+    display: inline;
+}
+
+.btn-like {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+}
+
+.btn-like:hover {
+    background: rgba(0, 255, 0, 0.1);
+    box-shadow: 0 0 8px rgba(0, 255, 0, 0.3);
+    text-shadow: 0 0 6px var(--text-color);
+}
+
+.btn-like.liked {
+    color: #ff6;
+    border-color: #ff6;
+}
+
+.btn-like.liked:hover {
+    background: rgba(255, 255, 102, 0.1);
+    box-shadow: 0 0 8px rgba(255, 255, 102, 0.3);
+}
+
+.like-count {
+    margin-left: 4px;
+}
