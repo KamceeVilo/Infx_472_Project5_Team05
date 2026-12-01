@@ -120,6 +120,7 @@ $totalUserLikes = (int) $likesStmt->fetchColumn();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($currentUser['name']) ?> - BIT_NET Feed</title>
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
+    <script src="matrix.js" defer></script>
 </head>
 
 <body>

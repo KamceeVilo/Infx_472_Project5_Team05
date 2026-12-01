@@ -49,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - BIT_NET</title>
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
+    <script src="matrix.js" defer></script>
 </head>
 <body class="auth-page">
     <div class="scanlines"></div>
