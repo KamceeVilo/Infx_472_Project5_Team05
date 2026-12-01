@@ -4,6 +4,9 @@
 // Load session and authentication helpers if not already loaded
 require_once 'common.php';
 
+// Block direct access to this file when not logged in.
+requireLogin();
+
 // Determine the first name of the logged-in user
 $headerUserFirstName = '';
 
