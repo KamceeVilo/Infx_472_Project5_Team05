@@ -76,6 +76,8 @@ if (isset($_GET['ajax'])) {
 
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 
+    <script src="matrix.js" defer></script>
+
 </head>
 
 <body>

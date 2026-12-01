@@ -136,6 +136,8 @@ $friendRequests = $requestsStmt->fetchAll();
 
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 
+    <script src="matrix.js" defer></script>
+
 </head>
 
 <body>
