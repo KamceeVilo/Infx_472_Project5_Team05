@@ -60,7 +60,7 @@ if (isset($_GET['posted']) && $_GET['posted'] === '1') {
     $successMessage = 'Post published successfully!';
 }
 
-// Fetch all posts with like count and whether the current user liked each post.
+// Fetch the user's own posts plus posts from accepted friends, with like count and whether the current user liked each post.
 $postsStmt = $pdo->prepare('
     SELECT p.id,
            p.user_id,
@@ -74,7 +74,15 @@ $postsStmt = $pdo->prepare('
     FROM posts p
     JOIN users u ON p.user_id = u.id
     LEFT JOIN likes l ON p.id = l.post_id
-    WHERE p.page_id = :page_uid OR p.user_id = :author_uid
+    WHERE p.page_id = :page_uid
+       OR p.user_id = :author_uid
+       OR p.user_id IN (
+            SELECT CASE WHEN f.requester_id = :friend_a THEN f.addressee_id
+                        ELSE f.requester_id END
+            FROM friendships f
+            WHERE f.status = \'accepted\'
+              AND (f.requester_id = :friend_b OR f.addressee_id = :friend_c)
+       )
     GROUP BY p.id, p.user_id, p.content, p.created_at, u.name, u.username, u.profile_pic
     ORDER BY p.created_at DESC
 ');
@@ -82,6 +90,9 @@ $postsStmt->execute([
     ':page_uid' => $userId,
     ':author_uid' => $userId,
     ':current_user' => $userId,
+    ':friend_a' => $userId,
+    ':friend_b' => $userId,
+    ':friend_c' => $userId,
 ]);
 $userPosts = $postsStmt->fetchAll();
 
@@ -191,11 +202,11 @@ $totalUserLikes = (int) $likesStmt->fetchColumn();
 
                 <!-- User's Posts Feed -->
                 <section class="card posts-feed-card">
-                    <h3>[ Your Posts Feed ]</h3>
+                    <h3>[ Your Feed ]</h3>
 
                     <?php if (empty($userPosts)): ?>
                         <div class="no-posts">
-                            <p>&gt; No posts found for your account yet.</p>
+                            <p>&gt; No posts in your feed yet.</p>
                             <p>Write something above to create your first post!</p>
                         </div>
                     <?php else: ?>
@@ -210,8 +221,9 @@ $totalUserLikes = (int) $likesStmt->fetchColumn();
                                                     class="post-author-link"><?= e($post['name']) ?></a>
                                                 (@<?= e($post['username']) ?>)</span>
                                         </div>
-                                        <time class="post-date">
-                                            <?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?>
+                                        <time class="post-date" datetime="<?= e($post['created_at']) ?>"
+                                            title="<?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?>">
+                                            <?= e(timeAgo($post['created_at'])) ?>
                                         </time>
                                     </div>
                                     <div class="post-content">

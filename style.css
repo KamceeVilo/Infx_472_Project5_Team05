@@ -518,3 +518,32 @@ textarea {
 .like-count {
     margin-left: 4px;
 }
+
+/* Logo on login / register (background is the Matrix canvas from matrix.js) */
+
+.auth-logo {
+    display: block;
+    width: 200px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 20px;
+}
+
+/* Avatar images (SVG) */
+
+.profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.post-avatar-img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    border: 1px solid var(--border-color);
+    background: #000;
+    vertical-align: middle;
+    margin-right: 8px;
+}
