@@ -275,13 +275,8 @@ $userPosts = $postsStmt->fetchAll();
                 <section class="card profile-card">
                     <!-- Avatar / Picture Box -->
                     <div class="profile-avatar-frame">
-                        <div class="ascii-avatar-placeholder">
-                            <pre class="avatar-art">
- [o_o]
-/[|_|]\
- d   b
-                            </pre>
-                        </div>
+                        <img src="<?= e($profileUser['profile_pic'] ?? 'assets/avatars/avatar1.svg') ?>"
+                            alt="Profile Picture" class="profile-avatar-img">
                     </div>
 
                     <div class="profile-header-info">
@@ -371,16 +366,11 @@ $userPosts = $postsStmt->fetchAll();
                                     </span>
 
 
-                                    <time class="post-date">
+                                    <time class="post-date"
+                                        datetime="<?= e($post['created_at']) ?>"
+                                        title="<?= e(date('M j, Y \a\t g:i A', strtotime($post['created_at']))) ?>">
 
-                                        <?= e(
-                                            date(
-                                                'M j, Y \a\t g:i A',
-                                                strtotime(
-                                                    $post['created_at']
-                                                )
-                                            )
-                                        ) ?>
+                                        <?= e(timeAgo($post['created_at'])) ?>
 
                                     </time>
 

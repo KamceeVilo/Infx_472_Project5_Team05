@@ -6,28 +6,27 @@ require_once 'db.php';
 redirectIfLoggedIn();
 
 $error = '';
-$username = '';
+$email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
+    $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    if ($username === '' || $password === '') {
-        $error = 'Please enter both your username and password.';
+    if ($email === '' || $password === '') {
+        $error = 'Please enter both your email and password.';
     } else {
         $stmt = $pdo->prepare('
             SELECT id, name, username, email, password_hash, profile_pic
             FROM users
-            WHERE username = :login_user OR email = :login_email
+            WHERE email = :email
             LIMIT 1
         ');
         $stmt->execute([
-            ':login_user'  => $username,
-            ':login_email' => $username,
+            ':email' => $email,
         ]);
         $user = $stmt->fetch();
 
-        if ($user && password_verify($password, $user['password_hash'])) {
+        if ($user && $user['password_hash'] === md5($password)) {
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['username'] = $user['username'];
@@ -37,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: index.php');
             exit;
         } else {
-            $error = 'Invalid username or password.';
+            $error = 'Invalid email or password.';
         }
     }
 }
@@ -51,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Login - BIT_NET</title>
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 </head>
-<body>
+<body class="auth-page">
     <div class="scanlines"></div>
 
     <div class="container auth-container">
@@ -66,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <main>
             <section class="card auth-card">
+                <img src="assets/logo.svg" alt="BIT_NET logo" class="auth-logo">
                 <h1>Authenticate</h1>
 
                 <?php if (isset($_GET['registered']) && $_GET['registered'] === '1'): ?>
@@ -82,8 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <form method="POST" action="login.php">
                     <div class="form-group">
-                        <label for="username">Username or Email</label>
-                        <input type="text" id="username" name="username" value="<?= e($username) ?>" required autofocus>
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" value="<?= e($email) ?>" required autofocus>
                     </div>
 
                     <div class="form-group">
