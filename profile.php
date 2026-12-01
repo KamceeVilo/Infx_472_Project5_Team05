@@ -255,6 +255,7 @@ $userPosts = $postsStmt->fetchAll();
 
     <!-- Use the same stylesheet as the current newsfeed -->
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
+    <script src="matrix.js" defer></script>
 
 </head>
 
