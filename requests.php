@@ -134,7 +134,7 @@ $friendRequests = $requestsStmt->fetchAll();
 
     <title>Friend Requests</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 
 </head>
 
@@ -143,41 +143,8 @@ $friendRequests = $requestsStmt->fetchAll();
     <div class="scanlines"></div>
 
     <div class="container">
-        <a href="index.php" class="back-home">
-            &larr; Home
-        </a>
-        <!-- Temporary navigation until
-             the shared header.php is finished. -->
-        <header class="terminal-nav">
-
-            <div class="nav-brand">
-
-                <h2>
-                    &gt; SOCIAL_NET::REQUESTS
-                </h2>
-
-            </div>
-
-
-            <nav class="nav-links">
-
-                <a href="index.php" class="nav-link">
-                    [ Feed ]
-                </a>
-
-
-                <a href="profile.php" class="nav-link">
-                    [ My Profile ]
-                </a>
-
-
-                <a href="logout.php" class="nav-link">
-                    [ Logout ]
-                </a>
-
-            </nav>
-
-        </header>
+        <!-- Shared Header -->
+        <?php require_once 'header.php'; ?>
 
 
         <main>

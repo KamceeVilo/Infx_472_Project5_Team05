@@ -99,20 +99,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'An account with that email already exists.';
             }
         } else {
-            // 2. Hash the password.
+            // 2. Hash the password and randomly select an ASCII avatar.
             $passwordHash = password_hash($password, PASSWORD_DEFAULT);
             $fullName = $firstName . ' ' . $lastName;
 
+            $avatarPool = [
+                'assets/avatars/avatar1.svg',
+                'assets/avatars/avatar2.svg',
+                'assets/avatars/avatar3.svg',
+                'assets/avatars/avatar4.svg',
+                'assets/avatars/avatar5.svg',
+            ];
+            $selectedAvatar = $avatarPool[array_rand($avatarPool)];
+
             // 3. Insert new user into database.
             $insertStmt = $pdo->prepare('
-                INSERT INTO users (name, username, email, password_hash)
-                VALUES (:name, :username, :email, :password_hash)
+                INSERT INTO users (name, username, email, password_hash, profile_pic)
+                VALUES (:name, :username, :email, :password_hash, :profile_pic)
             ');
             $insertStmt->execute([
-                ':name' => $fullName,
-                ':username' => $username,
-                ':email' => $email,
+                ':name'        => $fullName,
+                ':username'    => $username,
+                ':email'       => $email,
                 ':password_hash' => $passwordHash,
+                ':profile_pic' => $selectedAvatar,
             ]);
 
             // 4. Redirect to login.php with success flag.
@@ -128,8 +138,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Register - BIT_NET</title>
+    <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 </head>
 <body>
     <div class="scanlines"></div>
@@ -137,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="container auth-container">
         <header class="terminal-nav">
             <div class="nav-brand">
-                <h2>&gt; CREATE_USER</h2>
+                <h2>&gt; BIT_NET::CREATE_USER</h2>
             </div>
             <nav class="nav-links">
                 <a href="login.php" class="nav-link">[ Login ]</a>

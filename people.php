@@ -74,7 +74,7 @@ if (isset($_GET['ajax'])) {
 
     <title>Find People</title>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 
 </head>
 
@@ -85,27 +85,8 @@ if (isset($_GET['ajax'])) {
     <div class="container">
 
 
-        <!-- Return to Home -->
-        <div class="page-return">
-
-            <a href="index.php" class="back-home">
-                &larr; Home
-            </a>
-
-        </div>
-
-
-        <header class="terminal-nav">
-
-            <div class="nav-brand">
-
-                <h2>
-                    &gt; SOCIAL_NET::PEOPLE
-                </h2>
-
-            </div>
-
-        </header>
+        <!-- Shared Header -->
+        <?php require_once 'header.php'; ?>
 
 
         <main>

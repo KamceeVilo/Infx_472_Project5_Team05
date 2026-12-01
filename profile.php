@@ -39,7 +39,7 @@ $profileUserId = isset($_GET['id'])
 // --------------------------------------------------
 
 $userStmt = $pdo->prepare(
-    'SELECT id, name, username, email, created_at
+    'SELECT id, name, username, email, profile_pic, created_at
      FROM users
      WHERE id = :id
      LIMIT 1'
@@ -79,20 +79,22 @@ if (
          FROM friendships
          WHERE
             (
-                requester_id = :current_user
-                AND addressee_id = :profile_user
+                requester_id = :req_user1
+                AND addressee_id = :addr_user1
             )
             OR
             (
-                requester_id = :profile_user
-                AND addressee_id = :current_user
+                requester_id = :req_user2
+                AND addressee_id = :addr_user2
             )
          LIMIT 1'
     );
 
     $checkFriendStmt->execute([
-        ':current_user' => $currentUserId,
-        ':profile_user' => $profileUserId
+        ':req_user1'  => $currentUserId,
+        ':addr_user1' => $profileUserId,
+        ':req_user2'  => $profileUserId,
+        ':addr_user2' => $currentUserId,
     ]);
 
     $existingFriendship = $checkFriendStmt->fetch();
@@ -252,7 +254,7 @@ $userPosts = $postsStmt->fetchAll();
     </title>
 
     <!-- Use the same stylesheet as the current newsfeed -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 
 </head>
 
@@ -263,181 +265,76 @@ $userPosts = $postsStmt->fetchAll();
 
 
     <div class="container">
-        <a href="index.php" class="back-home">
-            &larr; Home
-        </a>
-
-        <!-- ==========================================
-             PROFILE NAVIGATION
-             ========================================== -->
-
-        <header class="terminal-nav">
-
-            <div class="nav-brand">
-
-                <h2>
-                    &gt; SOCIAL_NET::PROFILE
-                </h2>
-
-            </div>
+        <!-- Shared Header -->
+        <?php require_once 'header.php'; ?>
 
 
-            <nav class="nav-links">
+        <main class="layout-2col">
+            <!-- Left Column: User Profile Card -->
+            <aside class="sidebar-col">
+                <section class="card profile-card">
+                    <!-- Avatar / Picture Box -->
+                    <div class="profile-avatar-frame">
+                        <div class="ascii-avatar-placeholder">
+                            <pre class="avatar-art">
+ [o_o]
+/[|_|]\
+ d   b
+                            </pre>
+                        </div>
+                    </div>
 
-                <span class="user-badge">
+                    <div class="profile-header-info">
+                        <h2 class="profile-name">
+                            <?= e($profileUser['name']) ?>
+                        </h2>
+                        <p class="profile-username">@<?= e($profileUser['username']) ?></p>
+                    </div>
 
-                    Viewing:
-                    <strong>
-                        @<?= e($profileUser['username']) ?>
-                    </strong>
+                    <div class="profile-stats">
+                        <div class="stat-box">
+                            <span class="stat-label">Posts</span>
+                            <span class="stat-value"><?= $postCount ?></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Likes</span>
+                            <span class="stat-value"><?= $likeCount ?></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Friends</span>
+                            <span class="stat-value"><?= $friendCount ?></span>
+                        </div>
+                    </div>
 
-                </span>
+                    <div class="profile-details">
+                        <p><strong>Email:</strong> <?= e($profileUser['email']) ?></p>
+                        <p><strong>Member Since:</strong> <?= e(date('F j, Y', strtotime($profileUser['created_at']))) ?></p>
+                    </div>
 
+                    <?php if ($profileUserId !== (int) $_SESSION['user_id']): ?>
+                        <div class="profile-actions">
+                            <form method="POST">
+                                <button type="submit" class="btn btn-block">
+                                    + Add Friend
+                                </button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
 
-                <a href="index.php" class="nav-link">
-                    [ Feed ]
-                </a>
+                    <?php if ($friendMessage !== ''): ?>
+                        <div class="alert alert-success" style="margin-top: 15px;">
+                            <p>&gt; <?= e($friendMessage) ?></p>
+                        </div>
+                    <?php endif; ?>
+                </section>
+            </aside>
 
-
-                <a href="profile.php" class="nav-link">
-                    [ My Profile ]
-                </a>
-
-
-                <a href="logout.php" class="nav-link">
-                    [ Logout ]
-                </a>
-
-            </nav>
-
-        </header>
-
-
-        <main>
-
-            <!-- ======================================
-                 PROFILE INFORMATION
-                 ====================================== -->
-
-            <section class="card profile-card">
-
-                <h3>
-                    [ User Profile ]
-                </h3>
-
-
-                <p>
-                    <strong>Name:</strong>
-
-                    <?= e($profileUser['name']) ?>
-                </p>
-
-
-                <p>
-                    <strong>Username:</strong>
-
-                    @<?= e($profileUser['username']) ?>
-                </p>
-
-
-                <p>
-                    <strong>Email:</strong>
-
-                    <?= e($profileUser['email']) ?>
-                </p>
-
-
-                <p>
-                    <strong>Member Since:</strong>
-
-                    <?= e(
-                        date(
-                            'F j, Y',
-                            strtotime(
-                                $profileUser['created_at']
-                            )
-                        )
-                    ) ?>
-                </p>
-                <?php if (
-                    $profileUserId !== (int) $_SESSION['user_id']
-                ): ?>
-
-                    <form method="POST">
-
-                        <button type="submit" class="btn-add-friend">
-                            + Add Friend
-                        </button>
-
-                    </form>
-
-                <?php endif; ?>
-                <?php if (
-                    $profileUserId !== (int) $_SESSION['user_id']
-                ): ?>
-
-                    <form method="POST">
-
-                        <button type="submit">
-                            Add Friend
-                        </button>
-
-                    </form>
-
-                <?php endif; ?>
-                <?php if ($friendMessage !== ''): ?>
-
-                    <p>
-                        <?= e($friendMessage) ?>
-                    </p>
-
-                <?php endif; ?>
-            </section>
-
-
-            <!-- ======================================
-                 PROFILE STATISTICS
-                 ====================================== -->
-
-            <section class="card">
-
-                <h3>
-                    [ Profile Statistics ]
-                </h3>
-
-
-                <p>
-                    <strong>Posts:</strong>
-
-                    <?= $postCount ?>
-                </p>
-
-
-                <p>
-                    <strong>Likes:</strong>
-
-                    <?= $likeCount ?>
-                </p>
-
-
-                <p>
-                    <strong>Friends:</strong>
-
-                    <?= $friendCount ?>
-                </p>
-
-            </section>
-
-
-            <!-- ======================================
-                 USER POSTS
-                 ====================================== -->
-
-            <section class="card posts-feed-card">
-
-                <h3>
-                    [ <?= e($profileUser['name']) ?>'s Posts ]
-                </h3>
+            <!-- Right Column: User Posts -->
+            <section class="feed-col">
+                <section class="card posts-feed-card">
+                    <h3>
+                        [ <?= e($profileUser['name']) ?>'s Posts ]
+                    </h3>
 
 
                 <?php if (empty($userPosts)): ?>
@@ -509,8 +406,8 @@ $userPosts = $postsStmt->fetchAll();
                 <?php endif; ?>
 
             </section>
-
-        </main>
+        </section>
+    </main>
 
     </div>
 
