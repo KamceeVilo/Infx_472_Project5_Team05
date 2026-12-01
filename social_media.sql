@@ -17,8 +17,8 @@ DROP TABLE IF EXISTS users;
 -- users
 CREATE TABLE users (
   id            INT AUTO_INCREMENT PRIMARY KEY,
-  name          VARCHAR(100) NOT NULL,
-  username      VARCHAR(30)  NOT NULL,
+  name          VARCHAR(101) NOT NULL,
+  username      VARCHAR(50)  NOT NULL,
   email         VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   profile_pic   VARCHAR(255) NOT NULL DEFAULT 'assets/avatars/avatar1.svg',

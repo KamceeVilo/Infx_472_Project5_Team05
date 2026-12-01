@@ -38,21 +38,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ------------------------------
     // FIRST NAME VALIDATION
     // ------------------------------
-    if (strlen($firstName) < 2 || strlen($firstName) > 50) {
+    if (mb_strlen($firstName) < 2 || mb_strlen($firstName) > 50) {
         $errors[] = 'First name must be between 2 and 50 characters.';
     }
 
     // ------------------------------
     // LAST NAME VALIDATION
     // ------------------------------
-    if (strlen($lastName) < 2 || strlen($lastName) > 50) {
+    if (mb_strlen($lastName) < 2 || mb_strlen($lastName) > 50) {
         $errors[] = 'Last name must be between 2 and 50 characters.';
     }
 
     // ------------------------------
     // USERNAME VALIDATION
     // ------------------------------
-    if (strlen($username) < 2 || strlen($username) > 50) {
+    if (mb_strlen($username) < 2 || mb_strlen($username) > 50) {
         $errors[] = 'Username must be between 2 and 50 characters.';
     }
 
@@ -156,6 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <main>
             <section class="card auth-card">
+                <img src="assets/logo.svg" alt="BIT_NET logo" class="auth-logo">
                 <h1>Create Account</h1>
 
                 <!-- Display validation errors if there are any -->
