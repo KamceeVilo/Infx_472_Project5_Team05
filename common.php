@@ -55,3 +55,36 @@ function e($value): string
     );
 }
 
+
+/*
+ * Convert a timestamp into a short "time ago" string,
+ * for example "just now", "5 minutes ago" or "3 days ago".
+ * The full date is shown as a hover tooltip where this is used.
+ */
+function timeAgo(string $datetime): string
+{
+    $timestamp = strtotime($datetime);
+    if ($timestamp === false) {
+        return '';
+    }
+
+    $diff = max(0, time() - $timestamp);
+
+    $units = [
+        ['year',   31536000],
+        ['month',  2592000],
+        ['week',   604800],
+        ['day',    86400],
+        ['hour',   3600],
+        ['minute', 60],
+    ];
+
+    foreach ($units as [$name, $seconds]) {
+        if ($diff >= $seconds) {
+            $count = (int) floor($diff / $seconds);
+            return $count . ' ' . $name . ($count === 1 ? '' : 's') . ' ago';
+        }
+    }
+
+    return 'just now';
+}

@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } else {
             // 2. Hash the password and randomly select an ASCII avatar.
-            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            $passwordHash = md5($password);
             $fullName = $firstName . ' ' . $lastName;
 
             $avatarPool = [
@@ -141,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Register - BIT_NET</title>
     <link rel="stylesheet" href="style.css?v=<?= time() ?>">
 </head>
-<body>
+<body class="auth-page">
     <div class="scanlines"></div>
 
     <div class="container auth-container">
