@@ -509,9 +509,9 @@ textarea {
     margin-left: 4px;
 }
 
-/* Shared login / register page background + logo */
+/* Shared site-wide background (same image on every page) + logo */
 
-body.auth-page {
+body {
     background-color: var(--bg-color);
     background-image: url('assets/auth-bg.svg');
     background-size: cover;
